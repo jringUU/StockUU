@@ -358,10 +358,17 @@ def main():
         print("3. (可選) 新增 Secret：GMAIL_USER (您的 Gmail 地址)")
         print("4. (可選) 新增 Secret：RECEIVER_EMAIL (收件者信箱)")
         print("="*60 + "\n")
+        # In GitHub Actions a missing password means the daily report
+        # would silently never arrive: fail the run (red) instead.
+        if os.getenv("GITHUB_ACTIONS") == "true":
+            sys.exit(1)
         return
 
     # 4. 發送郵件
-    send_email(subject, html_content, csv_file, receiver_email, sender_email, app_password)
+    if not send_email(subject, html_content, csv_file, receiver_email, sender_email, app_password):
+        # Fail loudly so a broken App Password shows as a red run,
+        # not a green run with no mail (as happened on 2026-12-29).
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()
